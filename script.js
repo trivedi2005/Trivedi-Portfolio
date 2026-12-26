@@ -10,9 +10,6 @@ const navLinks = [...siteNav.querySelectorAll('a[href^="#"]')];
 const filterButtons = [...document.querySelectorAll(".filter-chip")];
 const projectCards = [...document.querySelectorAll(".project-card")];
 const projectResults = document.querySelector(".project-results");
-const heroProfilePhoto = document.querySelector("#hero-profile-photo");
-const introStatus = document.querySelector("#intro-status");
-const avatarIntro = "I'm Battula Ramana Trivedi — a developer shaping useful, thoughtful products with code, data, and generative AI.";
 
 function updateScrollState() {
   const scrollable = document.documentElement.scrollHeight - window.innerHeight;
@@ -178,118 +175,6 @@ if (heroArt && !reducedMotion && window.matchMedia("(pointer: fine)").matches) {
       heroArt.append(particle);
     }
   });
-}
-
-if (heroProfilePhoto && introStatus && "speechSynthesis" in window) {
-  let introHasStarted = false;
-  let introStartPending = false;
-  let gestureFallbackAdded = false;
-  let startTimeout = 0;
-
-  function loadVoices() {
-    const voices = window.speechSynthesis.getVoices();
-    if (voices.length) return Promise.resolve(voices);
-
-    return new Promise((resolve) => {
-      let timeoutId = 0;
-      const finish = () => {
-        window.clearTimeout(timeoutId);
-        window.speechSynthesis.removeEventListener("voiceschanged", onVoicesChanged);
-        resolve(window.speechSynthesis.getVoices());
-      };
-      const onVoicesChanged = () => {
-        if (window.speechSynthesis.getVoices().length) finish();
-      };
-
-      window.speechSynthesis.addEventListener("voiceschanged", onVoicesChanged);
-      timeoutId = window.setTimeout(finish, 1500);
-    });
-  }
-
-  function getPreferredVoice(voices) {
-    const femaleNames = /zira|samantha|victoria|karen|susan|sara|serena|female|aria|jenny|emma|ava|heera|priya|veena/i;
-    return voices.find((voice) => femaleNames.test(`${voice.name} ${voice.voiceURI}`))
-      || voices.find((voice) => /^en/i.test(voice.lang))
-      || voices[0]
-      || null;
-  }
-
-  function startAfterGesture() {
-    document.removeEventListener("pointerdown", startAfterGesture);
-    document.removeEventListener("keydown", startAfterGesture);
-    gestureFallbackAdded = false;
-    if (!introHasStarted && !introStartPending) startIntro();
-  }
-
-  function enableGestureFallback() {
-    if (gestureFallbackAdded) return;
-    gestureFallbackAdded = true;
-    document.addEventListener("pointerdown", startAfterGesture, { once: true });
-    document.addEventListener("keydown", startAfterGesture, { once: true });
-  }
-
-  async function startIntro() {
-    if (introHasStarted || introStartPending) return;
-    introStartPending = true;
-    introStatus.textContent = "Starting spoken introduction";
-    const voices = await loadVoices();
-    const preferredVoice = getPreferredVoice(voices);
-    if (document.visibilityState !== "visible") {
-      introStartPending = false;
-      return;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(avatarIntro);
-    if (preferredVoice) utterance.voice = preferredVoice;
-    utterance.rate = 0.92;
-    utterance.pitch = 1.2;
-
-    utterance.onstart = () => {
-      introHasStarted = true;
-      introStartPending = false;
-      window.clearTimeout(startTimeout);
-      introStatus.textContent = "Speaking in a female voice";
-    };
-
-    utterance.onend = () => {
-      introStatus.textContent = "Spoken introduction finished";
-    };
-
-    utterance.onerror = (event) => {
-      introStartPending = false;
-      introStatus.textContent = event.error === "not-allowed"
-        ? "Autoplay was blocked. Interact with the page to start the introduction."
-        : "The spoken introduction could not start.";
-      enableGestureFallback();
-    };
-
-    window.speechSynthesis.speak(utterance);
-    startTimeout = window.setTimeout(() => {
-      if (!introHasStarted && introStartPending) {
-        introStartPending = false;
-        introStatus.textContent = "Waiting for browser permission to speak";
-        enableGestureFallback();
-      }
-    }, 3000);
-  }
-
-  function startIntroWhenVisible() {
-    if (document.visibilityState !== "visible") return;
-    document.removeEventListener("visibilitychange", startIntroWhenVisible);
-    startIntro();
-  }
-
-  window.setTimeout(() => {
-    if (document.visibilityState === "visible") {
-      startIntroWhenVisible();
-    } else {
-      document.addEventListener("visibilitychange", startIntroWhenVisible);
-    }
-  }, 500);
-
-  window.addEventListener("beforeunload", () => window.speechSynthesis.cancel());
-} else if (heroProfilePhoto && introStatus) {
-  introStatus.textContent = "Speech playback isn't supported in this browser.";
 }
 
 document.querySelector("#year").textContent = new Date().getFullYear();
